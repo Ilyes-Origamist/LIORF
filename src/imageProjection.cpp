@@ -315,7 +315,7 @@ public:
             deskewFlag = -1;
             for (auto &field : currentCloudMsg.fields)
             {
-                if (field.name == "time" || field.name == "t")
+                if (field.name == "time" || field.name == "t" || field.name == "timestamp")
                 {
                     deskewFlag = 1;
                     break;
@@ -576,9 +576,9 @@ public:
             thisPoint.y = laserCloudIn->points[i].y;
             thisPoint.z = laserCloudIn->points[i].z;
             thisPoint.intensity = laserCloudIn->points[i].intensity;
-
+            bool height_invalid = thisPoint.z > maxHeight || thisPoint.z < 0;
             float range = common_lib_->pointDistance(thisPoint);
-            if (range < lidarMinRange || range > lidarMaxRange)
+            if (range < lidarMinRange || range > lidarMaxRange || height_invalid)
                 continue;
 
             int rowIdn = laserCloudIn->points[i].ring;

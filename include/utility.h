@@ -103,6 +103,7 @@ public:
     int point_filter_num;
     float lidarMinRange;
     float lidarMaxRange;
+    float maxHeight;
 
     // IMU
     int imuType;
@@ -207,6 +208,7 @@ public:
         nh.param<int>("liorf/point_filter_num", point_filter_num, 3);
         nh.param<float>("liorf/lidarMinRange", lidarMinRange, 1.0);
         nh.param<float>("liorf/lidarMaxRange", lidarMaxRange, 1000.0);
+        nh.param<float>("liorf/maxHeight", maxHeight, 10.0);
 
         nh.param<int>("liorf/imuType", imuType, 0);
         nh.param<float>("liorf/imuRate", imuRate, 500.0);
@@ -257,14 +259,22 @@ public:
     sensor_msgs::Imu imuConverter(const sensor_msgs::Imu& imu_in)
     {
         sensor_msgs::Imu imu_out = imu_in;
-        // rotate acceleration
+        
         Eigen::Vector3d acc(imu_in.linear_acceleration.x, imu_in.linear_acceleration.y, imu_in.linear_acceleration.z);
+        
+        // First, convert acceleration from g to m/s^2 for ROBOSENSE IMU (if needed)
+        if (sensor == SensorType::ROBOSENSE) {
+            acc *= imuGravity; // Convert from g to m/s^2
+        }
+
+        // rotate acceleration
         acc = extRot * acc;
         imu_out.linear_acceleration.x = acc.x();
         imu_out.linear_acceleration.y = acc.y();
         imu_out.linear_acceleration.z = acc.z();
         // rotate gyroscope
         Eigen::Vector3d gyr(imu_in.angular_velocity.x, imu_in.angular_velocity.y, imu_in.angular_velocity.z);
+        // gyr = M_PI * gyr / 180.0; // Convert from deg/s to rad/s if needed (assuming input is in deg/s)
         gyr = extRot * gyr;
         imu_out.angular_velocity.x = gyr.x();
         imu_out.angular_velocity.y = gyr.y();
